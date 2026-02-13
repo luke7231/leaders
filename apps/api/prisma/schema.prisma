@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  WAITLISTED
+  MATCH_PROPOSED
+  CONTACTED
+  CLOSED
+}
+
+enum ConsentType {
+  PRIVACY
+  THIRD_PARTY
+  SAFETY_NOTICE
+}
+
+enum AdminRole {
+  ADMIN
+  MANAGER
+}
+
+model Application {
+  id                        String            @id @default(cuid())
+  status                    ApplicationStatus @default(DRAFT)
+  representativeName        String?
+  phone                     String?
+  ageBands                  Json?
+  currentCompanionCount     Int?
+  currentCompanionGender    String?
+  additionalCompanionWanted Int?
+  teamRelationship          String?
+  teamRelationshipEtc       String?
+  scheduleText              String?
+  flightBooked              String?
+  flightTimeText            String?
+  tripDurations             Json?
+  tripCourses               Json?
+  tripCourseEtc             String?
+  agencySelection           String?
+  preferredCompanion        String?
+  notes                     String?           @db.Text
+  resumeToken               String            @unique @default(cuid())
+  sourceIp                  String?
+  sourceUserAgent           String?
+  submittedAt               DateTime?
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+
+  consentRecords            ConsentRecord[]
+  contactLogs               ContactLog[]
+  matchSources              MatchCase[]       @relation("sourceApplication")
+  matchTargets              MatchCase[]       @relation("targetApplication")
+  statusLogs                StatusLog[]
+
+  @@index([status, createdAt])
+  @@index([phone])
+}
+
+model ConsentRecord {
+  id             String      @id @default(cuid())
+  applicationId  String
+  consentType    ConsentType
+  consentVersion String
+  agreedAt       DateTime    @default(now())
+  ip             String?
+  userAgent      String?
+
+  application    Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, consentType])
+}
+
+model ContactLog {
+  id            String      @id @default(cuid())
+  applicationId String
+  channel       String
+  contactedAt   DateTime
+  managerName   String
+  result        String
+  memo          String?     @db.Text
+  createdAt     DateTime    @default(now())
+
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, contactedAt])
+}
+
+model MatchCase {
+  id                  String      @id @default(cuid())
+  sourceApplicationId String
+  targetApplicationId String
+  status              String
+  note                String?     @db.Text
+  createdAt           DateTime    @default(now())
+
+  sourceApplication   Application @relation("sourceApplication", fields: [sourceApplicationId], references: [id], onDelete: Cascade)
+  targetApplication   Application @relation("targetApplication", fields: [targetApplicationId], references: [id], onDelete: Cascade)
+
+  @@index([sourceApplicationId, targetApplicationId])
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  role         AdminRole      @default(MANAGER)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  id          String    @id @default(cuid())
+  adminUserId String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, expiresAt])
+}
+
+model StatusLog {
+  id            String            @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus
+  toStatus      ApplicationStatus
+  reason        String?
+  changedBy     String?
+  createdAt     DateTime          @default(now())
+
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}

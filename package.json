@@ -1,0 +1,16 @@
+{
+  "name": "leaders-matching",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "prisma:generate": "pnpm --filter @leaders/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @leaders/api prisma:migrate",
+    "prisma:validate": "pnpm --filter @leaders/api prisma:validate"
+  }
+}
